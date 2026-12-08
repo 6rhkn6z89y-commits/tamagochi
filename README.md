@@ -1,5 +1,3 @@
-[Uploading uji-tamagotchi 2.html…]()
-<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>우지 다마고치</title>
 <meta name="claude:search" content="우지를 키우는 파스텔 픽셀아트 다마고치 웹게임. 밥 주기, 씻기, 놀기, 잠자기로 아기에서 성체까지 키우고 머리색과 피부색 유전자를 교배하며 도감과 가계도를 채운다. 로그인과 자동 저장 지원. 플래시 게임 느낌의 핑크 UI.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -57,7 +55,7 @@ small{opacity:.85}
 <div id="game" class="hide">
 <div class="box" style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px"><div><b id="hn"></b><br><small id="hs"></small></div><button class="btn" id="logout" style="font-size:13px">로그아웃</button></div>
 <div id="tw" style="margin-bottom:6px;text-align:center"></div>
-<div class="tabs"><button class="btn on" data-t="room">방</button><button class="btn" data-t="gene">유전자</button><button class="btn" data-t="breed">🌳 공원</button><button class="btn" data-t="dex">도감</button><button class="btn" data-t="tree">가계도</button><button class="btn hide" id="adminTab" data-t="admin">🛠관리자</button></div>
+<div class="tabs"><button class="btn on" data-t="room">방</button><button class="btn" data-t="gene">유전자</button><button class="btn" data-t="breed">🌳공원</button><button class="btn" data-t="dex">도감</button><button class="btn" data-t="tree">가계도</button></div>
 
 <div class="p" id="p-room"><div class="box" style="padding:8px"><div id="stage"><canvas id="c" width="400" height="300"></canvas><div id="say"></div></div></div>
 <div class="box"><div id="bars"></div><div style="font-size:12px;margin-top:4px">똥을 눌러서 치울 수 있어요 💩</div></div>
@@ -65,14 +63,16 @@ small{opacity:.85}
 <div class="row"><button class="btn g" data-a="clean" style="font-size:14px">🧹 똥 치우기</button><button class="btn" data-a="cure" style="font-size:14px">💊 약 먹이기</button><button class="btn y" data-a="vit" style="font-size:14px">🍬 영양제</button></div></div>
 
 <div class="p hide" id="p-gene"><div class="box w" id="genes"></div></div>
-<div class="p hide" id="p-breed"><div class="box" id="pkbox" style="padding:8px"><canvas id="pk" width="400" height="300"></canvas></div><div class="box w" id="breed"></div></div>
+<div class="p hide" id="p-breed"><div class="box w" id="breed"></div></div>
 <div class="p hide" id="p-dex"><div class="box w" id="dex"></div></div>
 <div class="p hide" id="p-tree"><div class="box" id="tree"></div></div>
-<div class="p hide" id="p-admin"><div class="box w" id="admin"></div></div>
 </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+const SB_URL='https://afvavkmtomnaamyxomox.supabase.co',SB_KEY='sb_publishable_4SdQnZfta4j9mQ9lxssKqg_m6kQhAOi';
+const OK=/^https:/.test(SB_URL),sb=OK?supabase.createClient(SB_URL,SB_KEY):null;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RN=['커먼','언커먼','레어','에픽','레전드'],RC=['#8ccf9a','#6fc3f0','#ff8fc4','#b08cff','#e0a800'],W=[50,25,12,5,1];
 const RB=['#ff6b6b','#ffa94d','#ffe066','#8ce99a','#74c0fc','#b197fc'];
@@ -99,7 +99,7 @@ const snap=(p,o)=>{ex(p,'hair');ex(p,'skin');return{id:p.id,name:p.name,gen:p.ge
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ex=(p,g)=>{if(g==='hair'||g==='skin'){p.ph=p.ph||{};if(p.ph[g]==null)p.ph[g]=blend(g,p.genome[g][0],p.genome[g][1]);return p.ph[g]}return p.genome[g][p.dom[g]]};
 const SN=['알','유아기','어린이','청소년기'];
-function save(){if(!UID)return;DB.last=Date.now();ST.setItem('uji_db_'+UID,JSON.stringify(DB))}
+let lastPush=0;function save(f){if(!UID)return;DB.last=Date.now();ST.setItem('uji_db_'+UID,JSON.stringify(DB));if(OK&&(f||Date.now()-lastPush>10000)){lastPush=Date.now();sb.from('saves').upsert({id:UID,data:DB,updated:new Date().toISOString()}).then(()=>{},()=>{})}}
 const act=()=>DB.pets.find(p=>p.id===DB.active);
 const grp=()=>DB.pets.filter(p=>!p.ret);
 function updDex(){DB.dex=DB.dex||{};G.forEach(g=>{DB.dex[g]=DB.dex[g]||[];DB.pets.filter(p=>p.stage>0).forEach(p=>[...p.genome[g],ex(p,g)].forEach(i=>{if(!DB.dex[g].includes(i))DB.dex[g].push(i)}))})}
@@ -109,8 +109,7 @@ const FACE=new Image();FACE.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA
 const EY=.25,EXL=.3,EXR=.69,skc={};
 function skinCv(si,fw,fh){const k=si+'_'+fw;if(skc[k])return skc[k];const c=document.createElement('canvas');c.width=fw;c.height=fh;const x=c.getContext('2d');x.drawImage(FACE,0,0,fw,fh);x.globalCompositeOperation='multiply';const col=D.skin.l[si][1];if(col==='rainbow'){const g=x.createLinearGradient(0,0,fw,fh);RB.forEach((r,i)=>g.addColorStop(i/5,r));x.fillStyle=g}else x.fillStyle=col;x.fillRect(0,0,fw,fh);x.globalCompositeOperation='destination-in';x.drawImage(FACE,0,0,fw,fh);return skc[k]=c}
 const sr=(c,x,y,w,h,col,s=4)=>{c.fillStyle=col;c.fillRect(x+s,y,w-2*s,h);c.fillRect(x,y+s,w,h-2*s)};
-function poop(c,x,y,s,col,ol='#b46b8c',ey='#7a2a55'){const t=[[8,3],[6,3],[4,3]];let yy=y;c.fillStyle='#0003';[...t].reverse();t.slice().reverse().forEach(([w,h])=>{});let cy=y+9*s;t.forEach(([w,h],i)=>{cy-=h*s;sr(c,x-w*s/2-2,cy-2,w*s+4,h*s+4,ol,s);});cy=y+9*s;t.forEach(([w,h])=>{cy-=h*s;sr(c,x-w*s/2,cy,w*s,h*s,col,s)});c.fillStyle=ey;c.fillRect(x-1.6*s,y+5.6*s,s*.8,s*.8);c.fillRect(x+.8*s,y+5.6*s,s*.8,s*.8)}
-const POOP=[['#ffd1e8','#b46b8c','#7a2a55'],['#a9743f','#5a3818','#2b1a10']],newPoop=()=>[50+Math.random()*300,225+Math.random()*50,Math.random()<.5?0:1];
+function poop(c,x,y,s,col){const t=[[8,3],[6,3],[4,3]];let yy=y;c.fillStyle='#0003';[...t].reverse();t.slice().reverse().forEach(([w,h])=>{});let cy=y+9*s;t.forEach(([w,h],i)=>{cy-=h*s;sr(c,x-w*s/2-2,cy-2,w*s+4,h*s+4,'#b46b8c',s);});cy=y+9*s;t.forEach(([w,h])=>{cy-=h*s;sr(c,x-w*s/2,cy,w*s,h*s,col,s)});c.fillStyle='#7a2a55';c.fillRect(x-1.6*s,y+5.6*s,s*.8,s*.8);c.fillRect(x+.8*s,y+5.6*s,s*.8,s*.8)}
 let bg=null;function mkBg(){if(!ROOM.complete||!ROOM.naturalWidth)return null;const b=document.createElement('canvas');b.width=400;b.height=300;const c=b.getContext('2d');c.fillStyle='#ffe0ef';c.fillRect(0,0,400,171);c.fillStyle='#e2f2ff';c.fillRect(0,171,400,129);c.globalCompositeOperation='multiply';c.drawImage(ROOM,0,0,400,300);return b}
 
 /* ---------- drawing ---------- */
@@ -147,40 +146,40 @@ if(p.sleeping){c.fillStyle='#3a4a9a';c.font='bold 22px DotGothic16,sans-serif';c
 
 /* ---------- scene ---------- */
 const cv=$('#c'),cx=cv.getContext('2d');
-function render(t){const p=act(),gr=grp();if(!p||tab!=='room'||$('#game').classList.contains('hide'))return;if(!bg)bg=mkBg();cx.clearRect(0,0,400,300);if(bg)cx.drawImage(bg,0,0);
-gr.forEach(o=>o.poops.forEach(q=>{if(q[2]==null)q[2]=Math.random()<.5?0:1;const pc=POOP[q[2]];poop(cx,q[0],q[1],3,pc[0],pc[1],pc[2])}));const n=gr.length||1;gr.forEach((q,i)=>{const x=(i+.5)*400/n;drawUji(cx,q,x,272,n>1?118:150,t+i*400);if(q.sick&&!q.dead){cx.font='34px sans-serif';cx.textAlign='center';cx.fillText('🤒',x+(n>1?40:70),120)}});
+function render(t){const p=act();if(!p||tab!=='room'||$('#game').classList.contains('hide'))return;if(!bg)bg=mkBg();cx.clearRect(0,0,400,300);if(bg)cx.drawImage(bg,0,0);
+p.poops.forEach(q=>poop(cx,q[0],q[1],3,'#ffd1e8'));drawUji(cx,p,200,272,150,t);if(p.sick&&!p.dead){cx.font='34px sans-serif';cx.textAlign='center';cx.fillText('🤒',270,120)}
 FX=FX.filter(f=>f.l-->0);FX.forEach(f=>{f.x+=f.vx;f.y+=f.vy;cx.globalAlpha=Math.min(1,f.l/12);cx.font='24px sans-serif';cx.textAlign='center';cx.fillText(f.e,f.x,f.y);cx.globalAlpha=1});
-if(gr.some(q=>q.sleeping&&!q.dead)){cx.fillStyle='rgba(40,50,120,.38)';cx.fillRect(0,0,400,300)}}
+if(p.sleeping){cx.fillStyle='rgba(40,50,120,.38)';cx.fillRect(0,0,400,300)}}
 setInterval(()=>render(Date.now()),80);
-cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*400/r.width,y=(e.clientY-r.top)*300/r.height;for(const p of grp()){const i=p.poops.findIndex(q=>Math.hypot(q[0]-x,q[1]-y+12)<28);if(i>=0){p.poops.splice(i,1);p.clean=Math.min(100,p.clean+3);msg('똥 치우기 완료! ✨');save();ui();break}}});
+cv.addEventListener('click',e=>{const p=act(),r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*400/r.width,y=(e.clientY-r.top)*300/r.height,i=p.poops.findIndex(q=>Math.hypot(q[0]-x,q[1]-y+12)<28);if(i>=0){p.poops.splice(i,1);p.clean=Math.min(100,p.clean+3);msg('똥 치우기 완료! ✨');save();ui()}});
 let FX=[];const fx=(e,n=8)=>{for(let i=0;i<n;i++)FX.push({e,x:130+Math.random()*140,y:140+Math.random()*100,vx:(Math.random()-.5)*2.5,vy:-1-Math.random()*2.5,l:25+Math.random()*25})};
 function msg(t){const s=$('#say');s.textContent=t;s.style.display='block';clearTimeout(say);say=setTimeout(()=>s.style.display='none',2600)}
 
 /* ---------- game logic ---------- */
 const cl=v=>Math.max(0,Math.min(100,v));
 function step(p){if(p.dead)return -1;if(p.stage==0){p.growth+=1;if(p.growth>=10){p.stage=1;return 1}return -1}const np=p.poops.length;if(p.sleeping){p.energy+=2;p.hunger-=.15;p.clean-=.08;p.fun-=.1;if(p.energy>=100){p.energy=100;p.sleeping=false}}
-else{if(Math.random()<.015&&p.poops.length<5)p.poops.push(newPoop());p.hunger-=.5;p.clean-=.3+.12*np;p.fun-=.4+.05*np;p.energy-=.25}
+else{if(Math.random()<.015&&p.poops.length<5)p.poops.push([50+Math.random()*300,225+Math.random()*50]);p.hunger-=.5;p.clean-=.3+.12*np;p.fun-=.4+.05*np;p.energy-=.25}
 ['hunger','clean','fun','energy'].forEach(k=>p[k]=cl(p[k]));const a=(p.hunger+p.clean+p.fun)/3;if(!p.sick&&a<25&&Math.random()<.02){p.sick=1;p.sickT=0}if(p.sick)p.sickT++;else p.growth+=a>35?(p.sleeping?.5:1):.2;const z=p.hunger<=0||p.clean<=0||p.fun<=0;p.zero=z?(p.zero||0)+1:0;if((p.sick&&p.sickT>80)||p.zero>60){p.dead=1;p.sleeping=false}
 const ns=p.growth<10?0:p.growth<40?1:p.growth<120?2:3;if(ns>p.stage){p.stage=ns;return ns}return -1}
 function tick(n){const a=act();let up=-1;grp().forEach(p=>{let u=-1;for(let i=0;i<n;i++){const r=step(p);if(r>=0)u=r}if(p===a)up=u;else if(u>=1&&n<3)msg('👯 '+p.name+' 성장: '+SN[u])});if(up>=0){msg(up==1?'🐣 알에서 우지가 태어났어요!':up==2?'🎉 어린이가 되었어요!':'🎉 청소년이 되었어요! 친구 우지와 교배할 수 있어요');updDex()}}
 setInterval(()=>{if(UID&&act()){tick(1);save();ui()}},3000);
-const A={feed(p){if(p.sleeping)return msg('쿨쿨… 자고 있어요 💤');if(p.hunger>=98)return msg('배불러요! 🍚');p.hunger=cl(p.hunger+30);p.fun=cl(p.fun+3);msg('냠냠! 맛있어요 🍙');fx('🍙',4);fx('✨',8);if(Math.random()<.6&&p.poops.length<5)p.poops.push(newPoop())},
+const A={feed(p){if(p.sleeping)return msg('쿨쿨… 자고 있어요 💤');if(p.hunger>=98)return msg('배불러요! 🍚');p.hunger=cl(p.hunger+30);p.fun=cl(p.fun+3);msg('냠냠! 맛있어요 🍙');fx('🍙',4);fx('✨',8);if(Math.random()<.6&&p.poops.length<5)p.poops.push([50+Math.random()*300,225+Math.random()*50])},
 wash(p){if(p.sleeping)return msg('쿨쿨… 자고 있어요 💤');p.clean=cl(p.clean+45);p.fun=cl(p.fun-3);msg('보글보글 깨끗해졌어요 🛁');fx('🫧',12);fx('💦',6)},
 play(p){if(p.sleeping)return msg('쿨쿨… 자고 있어요 💤');if(p.energy<15)return msg('너무 졸려서 못 놀아요 😴');p.fun=cl(p.fun+30);p.energy=cl(p.energy-15);p.hunger=cl(p.hunger-8);msg('꺄르르 신나요! 🎈');fx('💗',6);fx('🎈',4)},
 sleep(p){p.sleeping=!p.sleeping;msg(p.sleeping?'zZ… 잘 자요 🌙':'일어났어요! ☀️');fx(p.sleeping?'💤':'☀️',4)},
 clean(p){const n=p.poops.length;if(!n)return msg('치울 똥이 없어요 ✨');p.poops=[];p.clean=cl(p.clean+3*n);msg('💩 똥 '+n+'개 치웠어요!');fx('✨',10);fx('🧹',3)},
 cure(p){if(!p.sick)return msg('아프지 않아요 😊');p.sick=0;p.sickT=0;msg('💊 다 나았어요!');fx('💊',3);fx('✨',8)},
 vit(p){const n=Date.now();if(n-vitAt<20000)return msg('조금 이따가 먹을 수 있어요 🍬');vitAt=n;p.growth+=12;tick(0);const ns=p.growth<10?0:p.growth<40?1:p.growth<120?2:3;if(ns>p.stage){p.stage=ns;msg('🎉 '+SN[ns]+'(으)로 성장!');updDex()}else msg('쑥쑥 자라요! 🍬')}};
-$$('[data-a]').forEach(b=>b.onclick=()=>{const all=grp(),g=all.filter(q=>!q.dead&&q.stage>0),k=b.dataset.a;if(!g.length)return msg(all.some(q=>!q.dead)?'아직 알이에요 🥚':'우지가 하늘나라로 갔어요…');if(k==='sleep'){const s=!g.every(q=>q.sleeping);g.forEach(q=>{q.sleeping=!s;A.sleep(q)})}else if(k==='vit'){if(Date.now()-vitAt<20000)return msg('조금 이따가 먹을 수 있어요 🍬');g.forEach(q=>{vitAt=0;A.vit(q)})}else g.forEach(q=>A[k](q));save();ui()});
+$$('[data-a]').forEach(b=>b.onclick=()=>{if(act().stage==0)return msg('아직 알이에요 🥚');if(act().dead)return msg('우지가 하늘나라로 갔어요…');A[b.dataset.a](act());save();ui()});
 
 /* ---------- UI ---------- */
 const sw=(g,i)=>{const it=D[g].l[i];return g==='hair'||g==='skin'?`<span class="sw" style="background:${it[1]==='rainbow'?'linear-gradient(90deg,'+RB.join(',')+')':it[1]}"></span>`:`<span style="font-size:20px">${it[1]}</span>`};
 const rb=r=>`<span class="rb ${r==4?'rbw':''}" style="background:${RC[r]}">${RN[r]}</span>`;
 const nm=(g,i)=>D[g].l[i][0];
 const fillBar=(k,l,c)=>`<div class="bar"><span>${l}</span><i><b style="width:${Math.round(k)}%;background:${c}"></b></i></div>`;
-function ui(){const p=act();if(!p)return;const gr=grp(),m=gr.find(q=>!q.dead)||p,av=k=>{const L=gr.filter(q=>!q.dead),a=L.length?L:[p];return a.reduce((s,q)=>s+q[k],0)/a.length};$('#tw').innerHTML=gr.length>1&&(tab==='gene'||tab==='breed')?'👯 쌍둥이 보기: '+gr.map(q=>`<button class="btn ${q.id===DB.active?'y':''}" data-sw="${q.id}" style="font-size:13px;padding:4px 10px">${esc(q.name)}${q.dead?'☠️':''}</button>`).join(''):'';$$('[data-sw]').forEach(b=>b.onclick=()=>{DB.active=+b.dataset.sw;$('#breed').dataset.k='';save();ui()});$('#hn').textContent=(gr.length>1?gr.map(q=>q.name).join(' & '):p.name)+' ('+m.gen+'세)';$('#hs').textContent=`${SN[m.stage]} · ${UID}님 · 성장 ${Math.floor(m.growth)}${m.stage<3?'/'+[10,40,120][m.stage]:''}${m.dead?' · ☠️사망':gr.some(q=>q.sick&&!q.dead)?' · 🤒병듦':''}`;
-$('#bars').innerHTML=fillBar(av('hunger'),'배고픔','#ffd24d')+fillBar(av('clean'),'청결','#52aef0')+fillBar(av('fun'),'행복','#ff6fb5')+fillBar(av('energy'),'에너지','#5fcf7f');
-$$('[data-a=sleep]')[0].textContent=gr.some(q=>q.sleeping&&!q.dead)?'☀️ 깨우기':'💤 잠자기';
+function ui(){const p=act();if(!p)return;const gr=grp();$('#tw').innerHTML=gr.length>1?'👯 '+gr.map(q=>`<button class="btn ${q.id===DB.active?'y':''}" data-sw="${q.id}" style="font-size:13px;padding:4px 10px">${esc(q.name)}${q.dead?'☠️':''}</button>`).join(''):'';$$('[data-sw]').forEach(b=>b.onclick=()=>{DB.active=+b.dataset.sw;$('#breed').dataset.k='';save();ui()});$('#hn').textContent=p.name+' ('+p.gen+'세)';$('#hs').textContent=`${SN[p.stage]} · ${UID}님 · 성장 ${Math.floor(p.growth)}${p.stage<3?'/'+[10,40,120][p.stage]:''}${p.dead?' · ☠️사망':p.sick?' · 🤒병듦':''}`;
+$('#bars').innerHTML=fillBar(p.hunger,'배고픔','#ffd24d')+fillBar(p.clean,'청결','#52aef0')+fillBar(p.fun,'행복','#ff6fb5')+fillBar(p.energy,'에너지','#5fcf7f');
+$$('[data-a=sleep]')[0].textContent=p.sleeping?'☀️ 깨우기':'💤 잠자기';
 if(tab==='gene')geneUI(p);if(tab==='dex')dexUI();if(tab==='tree')treeUI();if(tab==='breed'&&!$('#breed').dataset.k)breedUI(p)}
 function geneUI(p){if(document.activeElement&&document.activeElement.id==='rn')return;if(p.stage==0){$('#genes').innerHTML='🥚 알 속이라 어떤 우지가 나올지 아직 몰라요! 부화하면 유전자가 랜덤으로 나와요.';return}$('#genes').innerHTML='<b>🧬 '+p.name+'의 유전자</b><br><small>각 유전자는 2개(부모에게 하나씩). 보이는 쪽이 발현, 나머지는 보인자예요.</small>'+G.map(g=>{const a=p.genome[g],e=p.dom[g],m=p.mut.includes(g);return`<div class="gr"><div>${D[g].n}${m?' <span class="rb" style="background:#ff5252">돌연변이</span>':''}<br><small>보이는 형질</small></div><div style="text-align:right">${sw(g,ex(p,g))} ${nm(g,ex(p,g))}${rb(D[g].l[ex(p,g)][2])}<br><small>${g==='hair'||g==='skin'?'유전자: '+nm(g,a[0])+' + '+nm(g,a[1])+' (섞임)':'보인자: '+nm(g,a[1-e])}</small></div></div>`}).join('')+`<div style="margin-top:8px;font-size:13px">🧬 유전자 점수: ${G.reduce((s,g)=>s+p.genome[g].reduce((a,i)=>a+D[g].l[i][2],0),0)}점 (희귀할수록 높아요)</div><div style="margin-top:10px">이름 바꾸기<div class="row"><input id="rn" value="${p.name.slice(0,-2)}" maxlength="6" style="flex:2"><b style="flex:0 0 auto;align-self:center">우지</b><button class="btn" id="rnb" style="flex:1">저장</button></div></div>`;$('#rnb').onclick=()=>{const v=$('#rn').value.trim();if(!v)return;p.name=v+'우지';save();ui()}}
 function dexUI(){$('#dex').innerHTML='<b>📖 우지 도감</b><br><small>키우거나 교배하면서 유전자를 발견해 보세요! (보인자 포함)</small>'+G.map(g=>{const l=D[g].l,d=DB.dex[g]||[];return`<div style="margin-top:8px"><b>${D[g].n}</b> <small>${d.length}/${l.length}</small><div class="grid" style="margin-top:4px">${l.map((it,i)=>d.includes(i)?`<div class="chip">${sw(g,i)}<br>${it[0]}<br>${rb(it[2])}</div>`:`<div class="chip" style="opacity:.55">❓<br>???</div>`).join('')}</div></div>`}).join('')}
@@ -188,57 +187,55 @@ function treeUI(){const ps=[...DB.pets].sort((a,b)=>a.gen-b.gen),gs=q=>G.map(g=>
 const card=(q,at,lab,bg)=>`<div class="pc" style="background:${bg||'#fff'}"><canvas width="120" height="120" ${at}></canvas><b>${esc(q.name)}</b> (${q.gen}세)${q.dead?' ☠️':''}${at.startsWith('data-id')&&q.id===DB.active?' ⭐':''}<br><small>${lab}</small><br>${gs(q)}${q.mut&&q.mut.length?'<br>⚡'+q.mut.map(g=>D[g].n).join(','):''}</div>`;
 $('#tree').innerHTML='<b>🌳 가계도</b>'+ps.map((p,i)=>{const c=ps.find(q=>q.par===p.id&&q.par2);return(i?'<div class="arrow">⬇</div>':'')+'<div style="display:flex;gap:6px;align-items:stretch">'+card(p,`data-id="${p.id}"`,p.par?'':'첫 우지')+(c?'<div class="arrow" style="align-self:center">💞</div>'+card(c.par2,`data-sn="${c.id}"`,'부모 · 친구 @'+esc(c.par2.owner),'#fff0f8'):'')+'</div>'}).join('');
 $$('#tree canvas').forEach(c=>{const p0=DB.pets.find(x=>x.id==(c.dataset.id||c.dataset.sn)),p=c.dataset.sn?{...p0.par2,stage:3,dead:0,sleeping:false}:{...p0,stage:p0.stage?3:0,dead:0,sleeping:false},x=c.getContext('2d');x.fillStyle='#fff7fb';x.fillRect(0,0,120,120);drawUji(x,p,60,114,64,0)})}
-function others(){return Object.keys(users).filter(u=>u!==UID).map(u=>{try{const d=JSON.parse(ST.getItem('uji_db_'+u)||'null'),q=d&&d.pets.find(x=>x.id===d.active);return q&&q.stage>=1&&!q.dead?{u,q}:null}catch(e){return null}}).filter(Boolean)}
-function breedUI(p){const el=$('#breed');parkF=[];$('#pkbox').classList.toggle('hide',!grp().some(q=>!q.dead&&q.stage>0));if(p.dead){el.innerHTML='☠️ 우지가 하늘나라로 갔어요.<br><button class="btn" id="newegg" style="margin-top:8px">🥚 새 알 받기 (1세부터)</button>';$('#newegg').onclick=()=>{show('pick');rollPick()};return}
-if(p.stage==0){el.innerHTML='<b>🌳 공원</b><br>아직 알이에요 🥚 부화하면 공원에서 친구 우지를 만날 수 있어요!';return}
-const o=others(),T=p.stage==3,can=f=>T&&f.q.stage==3;parkF=o;el.innerHTML='<b>🌳 공원</b><br><small>다른 계정(친구)의 우지를 만나는 곳이에요. 교배(고백)는 청소년기 우지끼리만 할 수 있고, 교배하면 서로 새 알(2세)을 받아요! 자식은 양쪽에서 유전자를 하나씩 물려받고 약 7% 확률로 돌연변이가 나와요.</small>'+(o.some(can)?'<div style="margin:8px 0">내 아이 이름<div class="row"><input id="cn" maxlength="6" placeholder="ㅇㅇㅇ" style="flex:2"><b style="flex:0 0 auto;align-self:center">우지</b></div></div>':'')+(o.length?o.map(f=>`<div class="card" style="margin-top:6px"><canvas width="120" height="120" data-f="${f.u}"></canvas><div><b>${f.q.name}</b> (${f.q.gen}세 · ${SN[f.q.stage]})<br>@${f.u}<br>${G.map(g=>sw(g,ex(f.q,g))+nm(g,ex(f.q,g))).join(' ')}<br>${can(f)?`<button class="btn" data-m="${f.u}" style="font-size:13px;padding:5px 10px">💞 교배하기</button>`:`<button class="btn" disabled style="font-size:13px;padding:5px 10px">🔒 교배는 청소년끼리만</button>`}</div></div>`).join(''):'<div style="margin:10px 0">친구 계정의 우지가 생기면 여기서 만나 교배할 수 있어요 💞</div>');
-o.forEach(f=>{const x=el.querySelector(`canvas[data-f="${f.u}"]`).getContext('2d');x.fillStyle='#fff7fb';x.fillRect(0,0,120,120);drawUji(x,{...f.q,sleeping:false},60,114,64,0)});
-$$('#breed [data-m]').forEach(b=>b.onclick=()=>doBreed(b.dataset.m));el.dataset.k=1}
+let ch=null,peers={},meX=200,meY=240,tgX=200,tgY=240,selId=null,selPid=null,showLin=0,pt2=0,pend=[],seenP=0;
+const tp=()=>grp().find(p=>p.stage==3&&!p.dead);
+function lin(p){const o=[];let q=p,n=0;while(q&&n<3){o.push({n:q.name,g:q.gen,h:nm('hair',ex(q,'hair')),s:nm('skin',ex(q,'skin')),f:q.par2?q.par2.name+'(@'+q.par2.owner+')':''});q=DB.pets.find(x=>x.id===q.par);n++}return o}
+const mePet=()=>({id:UID,x:Math.round(meX),y:Math.round(meY),pets:grp().filter(p=>p.stage==3&&!p.dead).map(p=>({...snap(p,UID),lin:lin(p)}))});
+const plist=()=>Object.values(peers).map(v=>v[v.length-1]).filter(q=>q&&q.id!==UID);
+const entsOf=q=>(q.pets||[]).map((pp,k,a)=>({q,pp,x:q.x+(k-(a.length-1)/2)*55,y:q.y}));
+const ents=()=>plist().flatMap(entsOf);
 function cross(a,b){const m=[],g={};G.forEach(k=>{const r=[a.genome[k][Math.random()<.5?0:1],b.genome[k][Math.random()<.5?0:1]];r.forEach((v,i)=>{if(Math.random()<.07){r[i]=Math.floor(Math.random()*D[k].l.length);if(!m.includes(k))m.push(k)}});g[k]=r});return[g,m]}
-function doBreed(u){const p=act(),fd=JSON.parse(ST.getItem('uji_db_'+u)),fq=fd.pets.find(x=>x.id===fd.active);if(p.stage!=3||p.dead||!fq||fq.stage!=3||fq.dead)return msg('교배는 청소년기 우지끼리만 할 수 있어요 🔒');const pre=($('#cn')&&$('#cn').value.trim())||'ㅇㅇㅇ';
-const[g1,m1]=cross(p,fq),c=mk(g1,p.gen+1,p.id,fq.name+' (@'+u+')',m1,pre);c.par2=snap(fq,u);p.ret=1;DB.pets.push(c);DB.active=c.id;
-const[g2,m2]=cross(fq,p),sv=DB;DB=fd;const c2=mk(g2,fq.gen+1,fq.id,p.name+' (@'+UID+')',m2,fq.name.slice(0,-2));c2.par2=snap(p,UID);fq.ret=1;DB.pets.push(c2);DB.active=c2.id;ST.setItem('uji_db_'+u,JSON.stringify(DB));DB=sv;save();$('#breed').dataset.k='';setTab('room');msg('🥚 새 알(2세)을 얻었어요!'+(m1.length?' ⚡돌연변이 유전자 포함!':''))}
-/* ---------- park scene ---------- */
-let parkF=[];const pkc=$('#pk').getContext('2d');
-function parkRender(t){if(tab!=='breed'||$('#game').classList.contains('hide')||$('#pkbox').classList.contains('hide'))return;const c=pkc;
-c.clearRect(0,0,400,300);c.fillStyle='#bfe6ff';c.fillRect(0,0,400,150);
-c.fillStyle='#fff';[[60,40],[250,30],[330,70]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,16,0,7);c.arc(x+16,y+4,13,0,7);c.arc(x-15,y+5,12,0,7);c.fill()});
-c.fillStyle='#ffe066';c.beginPath();c.arc(350,36,22,0,7);c.fill();
-c.fillStyle='#9be59b';c.fillRect(0,150,400,150);c.fillStyle='#b5efb5';c.beginPath();c.ellipse(200,285,230,30,0,0,7);c.fill();
-[40,365].forEach(x=>{c.fillStyle='#a9743f';c.fillRect(x-7,115,14,60);c.fillStyle='#5fcf7f';c.beginPath();c.arc(x,100,36,0,7);c.arc(x-22,120,24,0,7);c.arc(x+22,120,24,0,7);c.fill()});
-c.fillStyle='#a9743f';c.fillRect(160,165,80,8);c.fillRect(165,173,6,16);c.fillRect(229,173,6,16);
-[[30,230],[90,285],[150,250],[250,290],[310,245],[375,280]].forEach(([x,y])=>{c.fillStyle='#ff8cc6';c.beginPath();c.arc(x,y,5,0,7);c.fill();c.fillStyle='#fff59d';c.beginPath();c.arc(x,y,2,0,7);c.fill()});
-const L=[...grp().filter(q=>!q.dead&&q.stage>0).map(q=>({q})),...parkF.map(f=>({q:f.q,u:f.u}))],n=L.length,w=n<=2?130:n<=4?96:72;
-L.forEach((o,i)=>{const x=(i+.5)*400/n;drawUji(c,{...o.q,sleeping:false},x,262,w,t+i*370);c.font='12px DotGothic16,sans-serif';c.textAlign='center';c.fillStyle='#7a2a55';c.fillText(o.u?o.q.name+' (@'+o.u+')':o.q.name,x,284)})}
-setInterval(()=>parkRender(Date.now()),80);
-
-/* ---------- admin (test account) ---------- */
-const isAdmin=()=>!!UID&&UID.toLowerCase()==='test';
-function addBot(st){const n=Object.keys(users).filter(u=>u.startsWith('봇')).length+1,id='봇'+n,sv=DB;DB={pets:[],active:null,dex:{},seq:0,last:Date.now(),v4:1};const q=mk(newGenome(),1,null,'야생',[],'봇'+n);q.stage=st;q.growth=[10,40,120][st-1];q.ret=1;DB.pets.push(q);DB.active=q.id;ST.setItem('uji_db_'+id,JSON.stringify(DB));DB=sv;users[id]=hs(id+'0000');ST.setItem('uji_users',JSON.stringify(users));return id+' 계정의 '+SN[st]+' 우지를 만들었어요 (공원에 나타나요)'}
-const AD={
-next(p){if(p.dead)return'사망 상태예요';if(p.stage>=3)return'이미 청소년기예요';p.growth=[10,40,120][p.stage];p.stage++;updDex();return SN[p.stage]+'(으)로 성장!'},
-teen(p){p.growth=120;p.stage=3;p.dead=0;updDex();return'청소년기로!'},
-fill(p){p.hunger=p.clean=p.fun=p.energy=100;p.sick=0;p.sickT=0;p.zero=0;p.dead=0;return'스탯 가득 + 부활!'},
-poop(p){if(p.poops.length>=5)return'똥이 이미 5개예요';p.poops.push(newPoop());return'똥 생성 💩'},
-sick(p){p.sick=1;p.sickT=0;return'병들게 했어요 🤒'},
-die(p){p.dead=1;p.sleeping=false;return'사망 처리 ☠️'},
-ff(p){tick(100);return'시간 +100틱'},
-egg(){const g=mk(newGenome(),1,null,'야생',[],'테스트'),t=++DB.seq,g2=mk(newGenome(),1,null,'야생',[],'테스트2');g.tw=g2.tw=t;DB.pets.push(g,g2);DB.active=g.id;bg=null;return'쌍둥이 알 추가!'},
-bot1(){return addBot(1)},bot2(){return addBot(2)},bot3(){return addBot(3)}};
-function adminUI(){if(!isAdmin()){setTab('room');return}const p=act();$('#admin').innerHTML='<b>🛠 관리자 (test)</b><br><small>테스트용 도구예요. 현재: '+esc(p.name)+' · '+SN[p.stage]+(p.dead?' · ☠️':'')+'</small><div class="row" style="margin-top:8px">'+[['next','⏫ 다음 단계로'],['teen','🧑 청소년으로'],['fill','💯 스탯 가득/부활'],['poop','💩 똥 만들기'],['sick','🤒 병들게'],['die','☠️ 사망'],['ff','⏩ 시간 +100틱'],['egg','🥚 쌍둥이 알 추가'],['bot1','🧪 친구 유아기'],['bot2','🧪 친구 어린이'],['bot3','🧪 친구 청소년']].map(([k,l])=>`<button class="btn y" data-ad="${k}" style="font-size:13px;flex:1 1 45%">${l}</button>`).join('')+'</div><div id="adm" style="margin-top:8px;font-size:13px;min-height:18px"></div>';$$('#admin [data-ad]').forEach(b=>b.onclick=()=>{const k=b.dataset.ad,r=['egg','ff','bot1','bot2','bot3'].includes(k)?AD[k](act()):grp().map(q=>AD[k](q)).pop();save();ui();adminUI();$('#adm').textContent=r||'완료!'})}
-function setTab(t){tab=t;$$('.p').forEach(e=>e.classList.add('hide'));$('#p-'+t).classList.remove('hide');$$('.tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='breed')$('#breed').dataset.k='';if(t==='admin')adminUI();ui()}
+function breedUI(p){const el=$('#breed');
+if(grp().every(q=>q.dead)){el.innerHTML='☠️ 우지가 하늘나라로 갔어요.<br><button class="btn" id="newegg" style="margin-top:8px">🥚 새 알 받기 (1세부터)</button>';$('#newegg').onclick=()=>{show('pick');rollPick()};return}
+if(!tp()){el.innerHTML='<b>🌳 우지 공원</b><br>청소년기가 되면 공원에 입장해서 친구들의 우지를 만나고 고백할 수 있어요! (현재: '+SN[p.stage]+')';return}
+if(!OK){el.innerHTML='Supabase 설정이 필요해요.';return}
+if(ch)sb.removeChannel(ch);
+el.innerHTML='<b>🌳 우지 공원</b> <small id="pcount"></small><canvas id="parkc" width="400" height="300" style="margin:6px 0"></canvas><div id="plist"></div>';el.dataset.k=1;
+ch=sb.channel('uji-park',{config:{presence:{key:UID}}});ch.on('presence',{event:'sync'},()=>{peers=ch.presenceState();renderPlist()});ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track(mePet())});
+$('#parkc').onclick=e=>{const r=e.target.getBoundingClientRect(),x=(e.clientX-r.left)*400/r.width,y=(e.clientY-r.top)*300/r.height,t=ents().find(t=>Math.abs(t.x-x)<30&&y>t.y-90&&y<t.y+15);if(t){selId=t.q.id;selPid=t.pp.id;showLin=0}else{selId=null;tgX=x;tgY=Math.max(150,Math.min(285,y))}renderPlist()};renderPlist()}
+function renderPlist(){const el=$('#plist');if(!el)return;const L=plist(),s=ents().find(t=>t.q.id===selId&&t.pp.id===selPid);$('#pcount').textContent='접속 중 '+(L.length+1)+'명';let t='';
+if(s){const pp=s.pp;t+=`<div class="card" style="margin-top:6px"><div><b>${esc(pp.name)}</b> (${pp.gen}세) @${esc(s.q.id)}${pp.tw?' 👯쌍둥이':''}<br>${G.map(g=>sw(g,ex(pp,g))+nm(g,ex(pp,g))).join(' ')}<br><button class="btn" id="conf" style="font-size:13px;padding:5px 10px">💌 고백하기</button><button class="btn b" id="linb" style="font-size:13px;padding:5px 10px">🌳 가계도</button>`+(showLin?'<div style="margin-top:6px;font-size:12px">'+(pp.lin||[]).slice().reverse().map((l,i)=>(i?'⬇ ':'')+`${esc(l.n)}(${l.g}세) 머리 ${esc(l.h)}·피부 ${esc(l.s)}${l.f?'<br>💞 '+esc(l.f):''}`).join('<br>')+'</div>':'')+'</div></div>'}else t+='<div style="margin:6px 0;font-size:13px">친구 우지를 누르면 고백할 수 있어요. 쌍둥이는 마음에 드는 한 명을 눌러요. 빈 곳을 누르면 걸어가요!</div>';
+pend.forEach(pr=>{const mp=DB.pets.find(x=>x.id===pr.to_pid);t+=`<div class="card" style="margin-top:6px;background:#fff0f8"><div>💌 <b>@${esc(pr.from_id)}</b>님의 ${esc(pr.from_pet.name)}가 ${mp?esc(mp.name):'우리 우지'}에게 고백했어요!<br><button class="btn" data-ac="${pr.id}" style="font-size:13px;padding:5px 10px">💍 받아주기</button><button class="btn b" data-no="${pr.id}" style="font-size:13px;padding:5px 10px">거절</button></div></div>`});
+el.innerHTML=t;const cb=$('#conf');if(cb){cb.onclick=async()=>{const{error}=await sb.from('proposals').insert({from_id:UID,to_id:s.q.id,from_pet:snap(tp(),UID),to_pid:s.pp.id,status:'pending'});msg(error?'고백 실패…':'💌 고백을 보냈어요!')};$('#linb').onclick=()=>{showLin=!showLin;renderPlist()}}
+$$('[data-ac]').forEach(b=>b.onclick=async()=>{const pr=pend.find(x=>x.id==b.dataset.ac),mp=DB.pets.find(x=>x.id===pr.to_pid&&x.stage==3&&!x.dead&&!x.ret)||tp();if(!mp)return msg('청소년기 우지만 결혼할 수 있어요');await sb.from('proposals').update({status:'accepted'}).eq('id',pr.id);const{error}=await sb.from('marriages').insert({a_id:pr.from_id,b_id:UID,a_pet:pr.from_pet,b_pet:snap(mp,UID)});if(error)return msg('결혼 처리 실패…');pend=pend.filter(x=>x.id!=pr.id);pollSocial()});
+$$('[data-no]').forEach(b=>b.onclick=async()=>{await sb.from('proposals').update({status:'rejected'}).eq('id',b.dataset.no);pend=pend.filter(x=>x.id!=b.dataset.no);renderPlist()})}
+function marry(m){const mine=m.a_id===UID?m.a_pet:m.b_pet,his=m.a_id===UID?m.b_pet:m.a_pet,hid=m.a_id===UID?m.b_id:m.a_id;DB.done.push(m.id);
+const n=Math.random()<((mine.tw||his.tw)?.13:.08)?2:1,tw=n==2?++DB.seq:null;let first;
+for(let k=0;k<n;k++){const[g,mu]=cross(mine,his),c=mk(g,mine.gen+1,mine.id,his.name+' (@'+hid+')',mu,k?'아기2':'아기');c.par2=snap(his,hid);if(tw)c.tw=tw;DB.pets.push(c);if(!k)first=c}
+const mp=DB.pets.find(x=>x.id===mine.id);if(mp)mp.ret=1;DB.active=first.id;updDex();save(1);setTab('room');msg(n==2?'💍 결혼! 쌍둥이 알이 도착했어요 🥚🥚':'💍 결혼! 새 알(2세)이 도착했어요 🥚')}
+async function pollSocial(){try{pend=(await sb.from('proposals').select('*').eq('to_id',UID).eq('status','pending')).data||[];if(pend.length>seenP)msg('💌 고백이 도착했어요! 공원에서 확인해요');seenP=pend.length;
+DB.done=DB.done||[];DB.seen=DB.seen||[];const rj=(await sb.from('proposals').select('*').eq('from_id',UID).eq('status','rejected')).data||[];rj.forEach(r=>{if(!DB.seen.includes(r.id)){DB.seen.push(r.id);msg('💔 @'+r.to_id+'님이 거절했어요')}});
+const ms=(await sb.from('marriages').select('*').or('a_id.eq.'+UID+',b_id.eq.'+UID)).data||[];for(const m of ms)if(!DB.done.includes(m.id)){marry(m);break}
+if(tab==='breed')renderPlist()}catch(e){}}
+setInterval(()=>{if(UID&&sb&&DB)pollSocial()},4000);
+setInterval(()=>{if(!ch||tab!=='breed')return;const c=$('#parkc');if(!c)return;const x=c.getContext('2d'),dx=tgX-meX,dy=tgY-meY,d=Math.hypot(dx,dy);
+if(d>3){meX+=dx/d*Math.min(5,d);meY+=dy/d*Math.min(5,d);if(Date.now()-pt2>400){pt2=Date.now();ch.track(mePet())}}
+x.fillStyle='#bfeaff';x.fillRect(0,0,400,120);x.fillStyle='#b9f0b0';x.fillRect(0,120,400,180);x.font='26px sans-serif';x.textAlign='center';[['☁️',60,40],['☁️',280,60],['🌳',40,130],['🌳',360,125],['🌸',120,170],['🌼',300,175],['🌷',200,150]].forEach(([e,a,b])=>x.fillText(e,a,b));
+const me=mePet(),all=[...ents(),...entsOf(me)].sort((a,b)=>a.y-b.y);all.forEach(t=>{const pp=t.pp;drawUji(x,{stage:3,genome:pp.genome,dom:pp.dom,ph:pp.ph,bc:pp.bc,sleeping:false,dead:0,poops:[]},t.x,t.y,70,Date.now());x.font='12px DotGothic16,sans-serif';x.fillStyle=t.q.id===UID?'#d6246e':(t.q.id===selId&&pp.id===selPid)?'#2f7fc0':'#7a2a55';x.fillText(pp.name,t.x,t.y+14)})},100);
+function setTab(t){if(t!=='breed'&&ch){sb.removeChannel(ch);ch=null}tab=t;$$('.p').forEach(e=>e.classList.add('hide'));$('#p-'+t).classList.remove('hide');$$('.tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='breed')$('#breed').dataset.k='';ui()}
 $$('.tabs .btn').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 
 /* ---------- auth / pick ---------- */
 const show=id=>['auth','pick','game'].forEach(x=>$('#'+x).classList.toggle('hide',x!==id));
 const err=t=>$('#msg').textContent=t;
 $('#uid').value=ST.getItem('uji_last')||'';
-function enter(){UID=$('#uid').value.trim();ST.setItem('uji_last',UID);$('#adminTab').classList.toggle('hide',!isAdmin());const raw=ST.getItem('uji_db_'+UID);DB=raw?JSON.parse(raw):{pets:[],active:null,dex:{},seq:0,last:Date.now()};
+function enter(){UID=$('#uid').value.trim();ST.setItem('uji_last',UID);const raw=ST.getItem('uji_db_'+UID);DB=raw?JSON.parse(raw):{pets:[],active:null,dex:{},seq:0,last:Date.now()};
 DB.pets.forEach(p=>{if(p.v===2){p.v=3;if(p.stage==2)p.stage=3}if(!p.v){p.v=2;p.stage=Math.min(2,p.stage+1);p.name=p.name.replace(/^우지 \d+세$/,'ㅇㅇㅇ우지')}});if(!DB.v4){DB.pets.forEach(p=>{if(p.id!==DB.active)p.ret=1});DB.v4=1}if(UID.toLowerCase()==='oo'&&!DB.ooTeen&&act()&&!act().dead){const q=act();q.growth=120;q.stage=3;q.sick=0;q.hunger=q.clean=q.fun=q.energy=90;DB.ooTeen=1}if(!act()){show('pick');rollPick();return}
 const n=Math.min(Math.floor((Date.now()-DB.last)/3000),100);tick(n);updDex();save();bg=null;show('game');setTab('room')}
-$('#signup').onclick=()=>{const i=$('#uid').value.trim(),p=$('#pin').value;if(i.length<2)return err('아이디는 2자 이상이에요');if(!/^\d{4}$/.test(p))return err('비밀번호는 숫자 4자리예요');if(users[i])return err('이미 있는 아이디예요');users[i]=hs(i+p);ST.setItem('uji_users',JSON.stringify(users));err('');enter()};
-$('#login').onclick=()=>{const i=$('#uid').value.trim(),p=$('#pin').value;if(!users[i]||users[i]!==hs(i+p))return err('아이디 또는 비밀번호가 달라요');err('');enter()};
-$('#logout').onclick=()=>{save();UID=null;DB=null;$('#pin').value='';show('auth')};
+async function pull(){try{const{data}=await sb.from('saves').select('data').eq('id',UID).maybeSingle();if(data&&data.data)ST.setItem('uji_db_'+UID,JSON.stringify(data.data))}catch(e){}}
+$('#signup').onclick=async()=>{const i=$('#uid').value.trim(),p=$('#pin').value;if(!/^[A-Za-z0-9가-힣_]{2,12}$/.test(i))return err('아이디는 2~12자 (글자·숫자·_)예요');if(!/^\d{4}$/.test(p))return err('비밀번호는 숫자 4자리예요');if(!OK)return err('Supabase 설정이 필요해요');err('확인 중…');const{data:u}=await sb.from('users').select('id').eq('id',i).maybeSingle();if(u)return err('이미 있는 아이디예요');const{error}=await sb.from('users').insert({id:i,pin_hash:hs(i+p)});if(error)return err('가입 실패: '+error.message);UID=i;err('');enter()};
+$('#login').onclick=async()=>{const i=$('#uid').value.trim(),p=$('#pin').value;if(!OK)return err('Supabase 설정이 필요해요');err('확인 중…');const{data:u}=await sb.from('users').select('pin_hash').eq('id',i).maybeSingle();if(!u||u.pin_hash!==hs(i+p))return err('아이디 또는 비밀번호가 달라요');UID=i;await pull();err('');enter()};
+$('#logout').onclick=()=>{if(ch){sb.removeChannel(ch);ch=null}save(1);UID=null;DB=null;$('#pin').value='';show('auth')};
 function rollPick(){const c=$('#pc').getContext('2d');c.fillStyle='#e2f2ff';c.fillRect(0,0,400,300);c.fillStyle='#fff';c.fillRect(0,200,400,100);if(EGG.complete&&EGG.naturalWidth)drawUji(c,{stage:0,growth:0},200,270,220,Date.now())}
-$('#start').onclick=()=>{const n=$('#pn').value.trim()||'ㅇㅇㅇ',g=mk(newGenome(),1,null,'야생',[],n);DB.pets.forEach(q=>{if(q.dead)q.ret=1});DB.pets.push(g);if(isAdmin()||Math.random()<.08){const t=++DB.seq,g2=mk(newGenome(),1,null,'야생',[],n+'2');g.tw=g2.tw=t;DB.pets.push(g2)}DB.active=g.id;save();bg=null;show('game');setTab('room');msg('알이 도착했어요! 곧 부화해요 🥚')};
+$('#start').onclick=()=>{const n=$('#pn').value.trim()||'ㅇㅇㅇ',g=mk(newGenome(),1,null,'야생',[],n);DB.pets.forEach(q=>{if(q.dead)q.ret=1});DB.pets.push(g);if(Math.random()<.08){const t=++DB.seq,g2=mk(newGenome(),1,null,'야생',[],n+'2');g.tw=g2.tw=t;DB.pets.push(g2)}DB.active=g.id;save();bg=null;show('game');setTab('room');msg('알이 도착했어요! 곧 부화해요 🥚')};
 </script></body></html>
