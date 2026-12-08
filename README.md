@@ -117,7 +117,7 @@ const fix=p=>{p.genome=p.genome||{};p.dom=p.dom||{};G.forEach(g=>{if(!p.genome[g
 const SN=['알','유아기','어린이','청소년기'];
 let lastPush=0;function save(f){if(!UID)return;DB.last=Date.now();ST.setItem('uji_db_'+UID,JSON.stringify(DB));if(OK&&(f||Date.now()-lastPush>10000)){lastPush=Date.now();sb.from('saves').upsert({id:UID,data:DB,updated:new Date().toISOString()}).then(()=>{},()=>{})}}
 const act=()=>DB.pets.find(p=>p.id===DB.active);
-const grp=()=>{const l=DB.pets.filter(p=>!p.ret),m=Math.max(0,...l.map(p=>p.gen));return l.filter(p=>p.gen===m)};
+const grp=()=>{const a=act()||DB.pets.filter(p=>!p.ret).slice(-1)[0];if(!a)return[];const l=DB.pets.filter(p=>!p.ret&&(p.id===a.id||(a.tw!=null&&p.tw===a.tw))),al=l.filter(p=>!p.dead);return al.length?al:l};
 function updDex(){DB.dex=DB.dex||{};DB.pets.forEach(fix);G.forEach(g=>{DB.dex[g]=DB.dex[g]||[];DB.pets.filter(p=>p.stage>0).forEach(p=>[...p.genome[g],ex(p,g)].forEach(i=>{if(!DB.dex[g].includes(i))DB.dex[g].push(i)}))})}
 
 /* ---------- assets ---------- */
