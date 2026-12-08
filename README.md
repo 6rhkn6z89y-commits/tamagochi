@@ -1,3 +1,5 @@
+[Uploading uji-tamagotchi 2.html…]()
+<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>우지 다마고치</title>
 <meta name="claude:search" content="우지를 키우는 파스텔 픽셀아트 다마고치 웹게임. 밥 주기, 씻기, 놀기, 잠자기로 아기에서 성체까지 키우고 머리색과 피부색 유전자를 교배하며 도감과 가계도를 채운다. 로그인과 자동 저장 지원. 플래시 게임 느낌의 핑크 UI.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -63,7 +65,7 @@ small{opacity:.85}
 <div class="row"><button class="btn g" data-a="clean" style="font-size:14px">🧹 똥 치우기</button><button class="btn" data-a="cure" style="font-size:14px">💊 약 먹이기</button><button class="btn y" data-a="vit" style="font-size:14px">🍬 영양제</button></div></div>
 
 <div class="p hide" id="p-gene"><div class="box w" id="genes"></div></div>
-<div class="p hide" id="p-breed"><div class="box w" id="breed"></div></div>
+<div class="p hide" id="p-breed"><div class="box" id="pkbox" style="padding:8px"><canvas id="pk" width="400" height="300"></canvas></div><div class="box w" id="breed"></div></div>
 <div class="p hide" id="p-dex"><div class="box w" id="dex"></div></div>
 <div class="p hide" id="p-tree"><div class="box" id="tree"></div></div>
 <div class="p hide" id="p-admin"><div class="box w" id="admin"></div></div>
@@ -145,12 +147,12 @@ if(p.sleeping){c.fillStyle='#3a4a9a';c.font='bold 22px DotGothic16,sans-serif';c
 
 /* ---------- scene ---------- */
 const cv=$('#c'),cx=cv.getContext('2d');
-function render(t){const p=act();if(!p||tab!=='room'||$('#game').classList.contains('hide'))return;if(!bg)bg=mkBg();cx.clearRect(0,0,400,300);if(bg)cx.drawImage(bg,0,0);
-p.poops.forEach(q=>{if(q[2]==null)q[2]=Math.random()<.5?0:1;const pc=POOP[q[2]];poop(cx,q[0],q[1],3,pc[0],pc[1],pc[2])});drawUji(cx,p,200,272,150,t);if(p.sick&&!p.dead){cx.font='34px sans-serif';cx.textAlign='center';cx.fillText('🤒',270,120)}
+function render(t){const p=act(),gr=grp();if(!p||tab!=='room'||$('#game').classList.contains('hide'))return;if(!bg)bg=mkBg();cx.clearRect(0,0,400,300);if(bg)cx.drawImage(bg,0,0);
+gr.forEach(o=>o.poops.forEach(q=>{if(q[2]==null)q[2]=Math.random()<.5?0:1;const pc=POOP[q[2]];poop(cx,q[0],q[1],3,pc[0],pc[1],pc[2])}));const n=gr.length||1;gr.forEach((q,i)=>{const x=(i+.5)*400/n;drawUji(cx,q,x,272,n>1?118:150,t+i*400);if(q.sick&&!q.dead){cx.font='34px sans-serif';cx.textAlign='center';cx.fillText('🤒',x+(n>1?40:70),120)}});
 FX=FX.filter(f=>f.l-->0);FX.forEach(f=>{f.x+=f.vx;f.y+=f.vy;cx.globalAlpha=Math.min(1,f.l/12);cx.font='24px sans-serif';cx.textAlign='center';cx.fillText(f.e,f.x,f.y);cx.globalAlpha=1});
-if(p.sleeping){cx.fillStyle='rgba(40,50,120,.38)';cx.fillRect(0,0,400,300)}}
+if(gr.some(q=>q.sleeping&&!q.dead)){cx.fillStyle='rgba(40,50,120,.38)';cx.fillRect(0,0,400,300)}}
 setInterval(()=>render(Date.now()),80);
-cv.addEventListener('click',e=>{const p=act(),r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*400/r.width,y=(e.clientY-r.top)*300/r.height,i=p.poops.findIndex(q=>Math.hypot(q[0]-x,q[1]-y+12)<28);if(i>=0){p.poops.splice(i,1);p.clean=Math.min(100,p.clean+3);msg('똥 치우기 완료! ✨');save();ui()}});
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*400/r.width,y=(e.clientY-r.top)*300/r.height;for(const p of grp()){const i=p.poops.findIndex(q=>Math.hypot(q[0]-x,q[1]-y+12)<28);if(i>=0){p.poops.splice(i,1);p.clean=Math.min(100,p.clean+3);msg('똥 치우기 완료! ✨');save();ui();break}}});
 let FX=[];const fx=(e,n=8)=>{for(let i=0;i<n;i++)FX.push({e,x:130+Math.random()*140,y:140+Math.random()*100,vx:(Math.random()-.5)*2.5,vy:-1-Math.random()*2.5,l:25+Math.random()*25})};
 function msg(t){const s=$('#say');s.textContent=t;s.style.display='block';clearTimeout(say);say=setTimeout(()=>s.style.display='none',2600)}
 
@@ -169,16 +171,16 @@ sleep(p){p.sleeping=!p.sleeping;msg(p.sleeping?'zZ… 잘 자요 🌙':'일어�
 clean(p){const n=p.poops.length;if(!n)return msg('치울 똥이 없어요 ✨');p.poops=[];p.clean=cl(p.clean+3*n);msg('💩 똥 '+n+'개 치웠어요!');fx('✨',10);fx('🧹',3)},
 cure(p){if(!p.sick)return msg('아프지 않아요 😊');p.sick=0;p.sickT=0;msg('💊 다 나았어요!');fx('💊',3);fx('✨',8)},
 vit(p){const n=Date.now();if(n-vitAt<20000)return msg('조금 이따가 먹을 수 있어요 🍬');vitAt=n;p.growth+=12;tick(0);const ns=p.growth<10?0:p.growth<40?1:p.growth<120?2:3;if(ns>p.stage){p.stage=ns;msg('🎉 '+SN[ns]+'(으)로 성장!');updDex()}else msg('쑥쑥 자라요! 🍬')}};
-$$('[data-a]').forEach(b=>b.onclick=()=>{if(act().stage==0)return msg('아직 알이에요 🥚');if(act().dead)return msg('우지가 하늘나라로 갔어요…');A[b.dataset.a](act());save();ui()});
+$$('[data-a]').forEach(b=>b.onclick=()=>{const all=grp(),g=all.filter(q=>!q.dead&&q.stage>0),k=b.dataset.a;if(!g.length)return msg(all.some(q=>!q.dead)?'아직 알이에요 🥚':'우지가 하늘나라로 갔어요…');if(k==='sleep'){const s=!g.every(q=>q.sleeping);g.forEach(q=>{q.sleeping=!s;A.sleep(q)})}else if(k==='vit'){if(Date.now()-vitAt<20000)return msg('조금 이따가 먹을 수 있어요 🍬');g.forEach(q=>{vitAt=0;A.vit(q)})}else g.forEach(q=>A[k](q));save();ui()});
 
 /* ---------- UI ---------- */
 const sw=(g,i)=>{const it=D[g].l[i];return g==='hair'||g==='skin'?`<span class="sw" style="background:${it[1]==='rainbow'?'linear-gradient(90deg,'+RB.join(',')+')':it[1]}"></span>`:`<span style="font-size:20px">${it[1]}</span>`};
 const rb=r=>`<span class="rb ${r==4?'rbw':''}" style="background:${RC[r]}">${RN[r]}</span>`;
 const nm=(g,i)=>D[g].l[i][0];
 const fillBar=(k,l,c)=>`<div class="bar"><span>${l}</span><i><b style="width:${Math.round(k)}%;background:${c}"></b></i></div>`;
-function ui(){const p=act();if(!p)return;const gr=grp();$('#tw').innerHTML=gr.length>1?'👯 '+gr.map(q=>`<button class="btn ${q.id===DB.active?'y':''}" data-sw="${q.id}" style="font-size:13px;padding:4px 10px">${esc(q.name)}${q.dead?'☠️':''}</button>`).join(''):'';$$('[data-sw]').forEach(b=>b.onclick=()=>{DB.active=+b.dataset.sw;$('#breed').dataset.k='';save();ui()});$('#hn').textContent=p.name+' ('+p.gen+'세)';$('#hs').textContent=`${SN[p.stage]} · ${UID}님 · 성장 ${Math.floor(p.growth)}${p.stage<3?'/'+[10,40,120][p.stage]:''}${p.dead?' · ☠️사망':p.sick?' · 🤒병듦':''}`;
-$('#bars').innerHTML=fillBar(p.hunger,'배고픔','#ffd24d')+fillBar(p.clean,'청결','#52aef0')+fillBar(p.fun,'행복','#ff6fb5')+fillBar(p.energy,'에너지','#5fcf7f');
-$$('[data-a=sleep]')[0].textContent=p.sleeping?'☀️ 깨우기':'💤 잠자기';
+function ui(){const p=act();if(!p)return;const gr=grp(),m=gr.find(q=>!q.dead)||p,av=k=>{const L=gr.filter(q=>!q.dead),a=L.length?L:[p];return a.reduce((s,q)=>s+q[k],0)/a.length};$('#tw').innerHTML=gr.length>1&&(tab==='gene'||tab==='breed')?'👯 쌍둥이 보기: '+gr.map(q=>`<button class="btn ${q.id===DB.active?'y':''}" data-sw="${q.id}" style="font-size:13px;padding:4px 10px">${esc(q.name)}${q.dead?'☠️':''}</button>`).join(''):'';$$('[data-sw]').forEach(b=>b.onclick=()=>{DB.active=+b.dataset.sw;$('#breed').dataset.k='';save();ui()});$('#hn').textContent=(gr.length>1?gr.map(q=>q.name).join(' & '):p.name)+' ('+m.gen+'세)';$('#hs').textContent=`${SN[m.stage]} · ${UID}님 · 성장 ${Math.floor(m.growth)}${m.stage<3?'/'+[10,40,120][m.stage]:''}${m.dead?' · ☠️사망':gr.some(q=>q.sick&&!q.dead)?' · 🤒병듦':''}`;
+$('#bars').innerHTML=fillBar(av('hunger'),'배고픔','#ffd24d')+fillBar(av('clean'),'청결','#52aef0')+fillBar(av('fun'),'행복','#ff6fb5')+fillBar(av('energy'),'에너지','#5fcf7f');
+$$('[data-a=sleep]')[0].textContent=gr.some(q=>q.sleeping&&!q.dead)?'☀️ 깨우기':'💤 잠자기';
 if(tab==='gene')geneUI(p);if(tab==='dex')dexUI();if(tab==='tree')treeUI();if(tab==='breed'&&!$('#breed').dataset.k)breedUI(p)}
 function geneUI(p){if(document.activeElement&&document.activeElement.id==='rn')return;if(p.stage==0){$('#genes').innerHTML='🥚 알 속이라 어떤 우지가 나올지 아직 몰라요! 부화하면 유전자가 랜덤으로 나와요.';return}$('#genes').innerHTML='<b>🧬 '+p.name+'의 유전자</b><br><small>각 유전자는 2개(부모에게 하나씩). 보이는 쪽이 발현, 나머지는 보인자예요.</small>'+G.map(g=>{const a=p.genome[g],e=p.dom[g],m=p.mut.includes(g);return`<div class="gr"><div>${D[g].n}${m?' <span class="rb" style="background:#ff5252">돌연변이</span>':''}<br><small>보이는 형질</small></div><div style="text-align:right">${sw(g,ex(p,g))} ${nm(g,ex(p,g))}${rb(D[g].l[ex(p,g)][2])}<br><small>${g==='hair'||g==='skin'?'유전자: '+nm(g,a[0])+' + '+nm(g,a[1])+' (섞임)':'보인자: '+nm(g,a[1-e])}</small></div></div>`}).join('')+`<div style="margin-top:8px;font-size:13px">🧬 유전자 점수: ${G.reduce((s,g)=>s+p.genome[g].reduce((a,i)=>a+D[g].l[i][2],0),0)}점 (희귀할수록 높아요)</div><div style="margin-top:10px">이름 바꾸기<div class="row"><input id="rn" value="${p.name.slice(0,-2)}" maxlength="6" style="flex:2"><b style="flex:0 0 auto;align-self:center">우지</b><button class="btn" id="rnb" style="flex:1">저장</button></div></div>`;$('#rnb').onclick=()=>{const v=$('#rn').value.trim();if(!v)return;p.name=v+'우지';save();ui()}}
 function dexUI(){$('#dex').innerHTML='<b>📖 우지 도감</b><br><small>키우거나 교배하면서 유전자를 발견해 보세요! (보인자 포함)</small>'+G.map(g=>{const l=D[g].l,d=DB.dex[g]||[];return`<div style="margin-top:8px"><b>${D[g].n}</b> <small>${d.length}/${l.length}</small><div class="grid" style="margin-top:4px">${l.map((it,i)=>d.includes(i)?`<div class="chip">${sw(g,i)}<br>${it[0]}<br>${rb(it[2])}</div>`:`<div class="chip" style="opacity:.55">❓<br>???</div>`).join('')}</div></div>`}).join('')}
@@ -187,15 +189,29 @@ const card=(q,at,lab,bg)=>`<div class="pc" style="background:${bg||'#fff'}"><can
 $('#tree').innerHTML='<b>🌳 가계도</b>'+ps.map((p,i)=>{const c=ps.find(q=>q.par===p.id&&q.par2);return(i?'<div class="arrow">⬇</div>':'')+'<div style="display:flex;gap:6px;align-items:stretch">'+card(p,`data-id="${p.id}"`,p.par?'':'첫 우지')+(c?'<div class="arrow" style="align-self:center">💞</div>'+card(c.par2,`data-sn="${c.id}"`,'부모 · 친구 @'+esc(c.par2.owner),'#fff0f8'):'')+'</div>'}).join('');
 $$('#tree canvas').forEach(c=>{const p0=DB.pets.find(x=>x.id==(c.dataset.id||c.dataset.sn)),p=c.dataset.sn?{...p0.par2,stage:3,dead:0,sleeping:false}:{...p0,stage:p0.stage?3:0,dead:0,sleeping:false},x=c.getContext('2d');x.fillStyle='#fff7fb';x.fillRect(0,0,120,120);drawUji(x,p,60,114,64,0)})}
 function others(){return Object.keys(users).filter(u=>u!==UID).map(u=>{try{const d=JSON.parse(ST.getItem('uji_db_'+u)||'null'),q=d&&d.pets.find(x=>x.id===d.active);return q&&q.stage>=1&&!q.dead?{u,q}:null}catch(e){return null}}).filter(Boolean)}
-function breedUI(p){const el=$('#breed');if(p.dead){el.innerHTML='☠️ 우지가 하늘나라로 갔어요.<br><button class="btn" id="newegg" style="margin-top:8px">🥚 새 알 받기 (1세부터)</button>';$('#newegg').onclick=()=>{show('pick');rollPick()};return}
+function breedUI(p){const el=$('#breed');parkF=[];$('#pkbox').classList.toggle('hide',!grp().some(q=>!q.dead&&q.stage>0));if(p.dead){el.innerHTML='☠️ 우지가 하늘나라로 갔어요.<br><button class="btn" id="newegg" style="margin-top:8px">🥚 새 알 받기 (1세부터)</button>';$('#newegg').onclick=()=>{show('pick');rollPick()};return}
 if(p.stage==0){el.innerHTML='<b>🌳 공원</b><br>아직 알이에요 🥚 부화하면 공원에서 친구 우지를 만날 수 있어요!';return}
-const o=others(),T=p.stage==3,can=f=>T&&f.q.stage==3;el.innerHTML='<b>🌳 공원</b><br><small>다른 계정(친구)의 우지를 만나는 곳이에요. 교배(고백)는 청소년기 우지끼리만 할 수 있고, 교배하면 서로 새 알(2세)을 받아요! 자식은 양쪽에서 유전자를 하나씩 물려받고 약 7% 확률로 돌연변이가 나와요.</small>'+(o.some(can)?'<div style="margin:8px 0">내 아이 이름<div class="row"><input id="cn" maxlength="6" placeholder="ㅇㅇㅇ" style="flex:2"><b style="flex:0 0 auto;align-self:center">우지</b></div></div>':'')+(o.length?o.map(f=>`<div class="card" style="margin-top:6px"><canvas width="120" height="120" data-f="${f.u}"></canvas><div><b>${f.q.name}</b> (${f.q.gen}세 · ${SN[f.q.stage]})<br>@${f.u}<br>${G.map(g=>sw(g,ex(f.q,g))+nm(g,ex(f.q,g))).join(' ')}<br>${can(f)?`<button class="btn" data-m="${f.u}" style="font-size:13px;padding:5px 10px">💞 교배하기</button>`:`<button class="btn" disabled style="font-size:13px;padding:5px 10px">🔒 교배는 청소년끼리만</button>`}</div></div>`).join(''):'<div style="margin:10px 0">공원에 놀러 온 친구 우지가 아직 없어요. 다른 계정으로 가입해서 우지를 부화시키면 여기에 나타나요!</div>');
+const o=others(),T=p.stage==3,can=f=>T&&f.q.stage==3;parkF=o;el.innerHTML='<b>🌳 공원</b><br><small>다른 계정(친구)의 우지를 만나는 곳이에요. 교배(고백)는 청소년기 우지끼리만 할 수 있고, 교배하면 서로 새 알(2세)을 받아요! 자식은 양쪽에서 유전자를 하나씩 물려받고 약 7% 확률로 돌연변이가 나와요.</small>'+(o.some(can)?'<div style="margin:8px 0">내 아이 이름<div class="row"><input id="cn" maxlength="6" placeholder="ㅇㅇㅇ" style="flex:2"><b style="flex:0 0 auto;align-self:center">우지</b></div></div>':'')+(o.length?o.map(f=>`<div class="card" style="margin-top:6px"><canvas width="120" height="120" data-f="${f.u}"></canvas><div><b>${f.q.name}</b> (${f.q.gen}세 · ${SN[f.q.stage]})<br>@${f.u}<br>${G.map(g=>sw(g,ex(f.q,g))+nm(g,ex(f.q,g))).join(' ')}<br>${can(f)?`<button class="btn" data-m="${f.u}" style="font-size:13px;padding:5px 10px">💞 교배하기</button>`:`<button class="btn" disabled style="font-size:13px;padding:5px 10px">🔒 교배는 청소년끼리만</button>`}</div></div>`).join(''):'<div style="margin:10px 0">친구 계정의 우지가 생기면 여기서 만나 교배할 수 있어요 💞</div>');
 o.forEach(f=>{const x=el.querySelector(`canvas[data-f="${f.u}"]`).getContext('2d');x.fillStyle='#fff7fb';x.fillRect(0,0,120,120);drawUji(x,{...f.q,sleeping:false},60,114,64,0)});
 $$('#breed [data-m]').forEach(b=>b.onclick=()=>doBreed(b.dataset.m));el.dataset.k=1}
 function cross(a,b){const m=[],g={};G.forEach(k=>{const r=[a.genome[k][Math.random()<.5?0:1],b.genome[k][Math.random()<.5?0:1]];r.forEach((v,i)=>{if(Math.random()<.07){r[i]=Math.floor(Math.random()*D[k].l.length);if(!m.includes(k))m.push(k)}});g[k]=r});return[g,m]}
 function doBreed(u){const p=act(),fd=JSON.parse(ST.getItem('uji_db_'+u)),fq=fd.pets.find(x=>x.id===fd.active);if(p.stage!=3||p.dead||!fq||fq.stage!=3||fq.dead)return msg('교배는 청소년기 우지끼리만 할 수 있어요 🔒');const pre=($('#cn')&&$('#cn').value.trim())||'ㅇㅇㅇ';
 const[g1,m1]=cross(p,fq),c=mk(g1,p.gen+1,p.id,fq.name+' (@'+u+')',m1,pre);c.par2=snap(fq,u);p.ret=1;DB.pets.push(c);DB.active=c.id;
 const[g2,m2]=cross(fq,p),sv=DB;DB=fd;const c2=mk(g2,fq.gen+1,fq.id,p.name+' (@'+UID+')',m2,fq.name.slice(0,-2));c2.par2=snap(p,UID);fq.ret=1;DB.pets.push(c2);DB.active=c2.id;ST.setItem('uji_db_'+u,JSON.stringify(DB));DB=sv;save();$('#breed').dataset.k='';setTab('room');msg('🥚 새 알(2세)을 얻었어요!'+(m1.length?' ⚡돌연변이 유전자 포함!':''))}
+/* ---------- park scene ---------- */
+let parkF=[];const pkc=$('#pk').getContext('2d');
+function parkRender(t){if(tab!=='breed'||$('#game').classList.contains('hide')||$('#pkbox').classList.contains('hide'))return;const c=pkc;
+c.clearRect(0,0,400,300);c.fillStyle='#bfe6ff';c.fillRect(0,0,400,150);
+c.fillStyle='#fff';[[60,40],[250,30],[330,70]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,16,0,7);c.arc(x+16,y+4,13,0,7);c.arc(x-15,y+5,12,0,7);c.fill()});
+c.fillStyle='#ffe066';c.beginPath();c.arc(350,36,22,0,7);c.fill();
+c.fillStyle='#9be59b';c.fillRect(0,150,400,150);c.fillStyle='#b5efb5';c.beginPath();c.ellipse(200,285,230,30,0,0,7);c.fill();
+[40,365].forEach(x=>{c.fillStyle='#a9743f';c.fillRect(x-7,115,14,60);c.fillStyle='#5fcf7f';c.beginPath();c.arc(x,100,36,0,7);c.arc(x-22,120,24,0,7);c.arc(x+22,120,24,0,7);c.fill()});
+c.fillStyle='#a9743f';c.fillRect(160,165,80,8);c.fillRect(165,173,6,16);c.fillRect(229,173,6,16);
+[[30,230],[90,285],[150,250],[250,290],[310,245],[375,280]].forEach(([x,y])=>{c.fillStyle='#ff8cc6';c.beginPath();c.arc(x,y,5,0,7);c.fill();c.fillStyle='#fff59d';c.beginPath();c.arc(x,y,2,0,7);c.fill()});
+const L=[...grp().filter(q=>!q.dead&&q.stage>0).map(q=>({q})),...parkF.map(f=>({q:f.q,u:f.u}))],n=L.length,w=n<=2?130:n<=4?96:72;
+L.forEach((o,i)=>{const x=(i+.5)*400/n;drawUji(c,{...o.q,sleeping:false},x,262,w,t+i*370);c.font='12px DotGothic16,sans-serif';c.textAlign='center';c.fillStyle='#7a2a55';c.fillText(o.u?o.q.name+' (@'+o.u+')':o.q.name,x,284)})}
+setInterval(()=>parkRender(Date.now()),80);
+
 /* ---------- admin (test account) ---------- */
 const isAdmin=()=>!!UID&&UID.toLowerCase()==='test';
 function addBot(st){const n=Object.keys(users).filter(u=>u.startsWith('봇')).length+1,id='봇'+n,sv=DB;DB={pets:[],active:null,dex:{},seq:0,last:Date.now(),v4:1};const q=mk(newGenome(),1,null,'야생',[],'봇'+n);q.stage=st;q.growth=[10,40,120][st-1];q.ret=1;DB.pets.push(q);DB.active=q.id;ST.setItem('uji_db_'+id,JSON.stringify(DB));DB=sv;users[id]=hs(id+'0000');ST.setItem('uji_users',JSON.stringify(users));return id+' 계정의 '+SN[st]+' 우지를 만들었어요 (공원에 나타나요)'}
@@ -209,7 +225,7 @@ die(p){p.dead=1;p.sleeping=false;return'사망 처리 ☠️'},
 ff(p){tick(100);return'시간 +100틱'},
 egg(){const g=mk(newGenome(),1,null,'야생',[],'테스트'),t=++DB.seq,g2=mk(newGenome(),1,null,'야생',[],'테스트2');g.tw=g2.tw=t;DB.pets.push(g,g2);DB.active=g.id;bg=null;return'쌍둥이 알 추가!'},
 bot1(){return addBot(1)},bot2(){return addBot(2)},bot3(){return addBot(3)}};
-function adminUI(){if(!isAdmin()){setTab('room');return}const p=act();$('#admin').innerHTML='<b>🛠 관리자 (test)</b><br><small>테스트용 도구예요. 현재: '+esc(p.name)+' · '+SN[p.stage]+(p.dead?' · ☠️':'')+'</small><div class="row" style="margin-top:8px">'+[['next','⏫ 다음 단계로'],['teen','🧑 청소년으로'],['fill','💯 스탯 가득/부활'],['poop','💩 똥 만들기'],['sick','🤒 병들게'],['die','☠️ 사망'],['ff','⏩ 시간 +100틱'],['egg','🥚 쌍둥이 알 추가'],['bot1','🧪 친구 유아기'],['bot2','🧪 친구 어린이'],['bot3','🧪 친구 청소년']].map(([k,l])=>`<button class="btn y" data-ad="${k}" style="font-size:13px;flex:1 1 45%">${l}</button>`).join('')+'</div><div id="adm" style="margin-top:8px;font-size:13px;min-height:18px"></div>';$$('#admin [data-ad]').forEach(b=>b.onclick=()=>{const r=AD[b.dataset.ad](act());save();ui();adminUI();$('#adm').textContent=r||'완료!'})}
+function adminUI(){if(!isAdmin()){setTab('room');return}const p=act();$('#admin').innerHTML='<b>🛠 관리자 (test)</b><br><small>테스트용 도구예요. 현재: '+esc(p.name)+' · '+SN[p.stage]+(p.dead?' · ☠️':'')+'</small><div class="row" style="margin-top:8px">'+[['next','⏫ 다음 단계로'],['teen','🧑 청소년으로'],['fill','💯 스탯 가득/부활'],['poop','💩 똥 만들기'],['sick','🤒 병들게'],['die','☠️ 사망'],['ff','⏩ 시간 +100틱'],['egg','🥚 쌍둥이 알 추가'],['bot1','🧪 친구 유아기'],['bot2','🧪 친구 어린이'],['bot3','🧪 친구 청소년']].map(([k,l])=>`<button class="btn y" data-ad="${k}" style="font-size:13px;flex:1 1 45%">${l}</button>`).join('')+'</div><div id="adm" style="margin-top:8px;font-size:13px;min-height:18px"></div>';$$('#admin [data-ad]').forEach(b=>b.onclick=()=>{const k=b.dataset.ad,r=['egg','ff','bot1','bot2','bot3'].includes(k)?AD[k](act()):grp().map(q=>AD[k](q)).pop();save();ui();adminUI();$('#adm').textContent=r||'완료!'})}
 function setTab(t){tab=t;$$('.p').forEach(e=>e.classList.add('hide'));$('#p-'+t).classList.remove('hide');$$('.tabs .btn').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='breed')$('#breed').dataset.k='';if(t==='admin')adminUI();ui()}
 $$('.tabs .btn').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 
